@@ -19,7 +19,7 @@ The model call lives in a single module so the provider can be swapped.
 
 ## Installation
 
-So far the bot replies to each report with a draft issue, likely duplicates and buttons. The buttons do nothing yet, and nothing is written to GitHub.
+So far the bot replies to each report with a draft issue, likely duplicates and buttons, always written in English. The buttons do nothing yet, and nothing is written to GitHub.
 
 ### Prerequisites
 
