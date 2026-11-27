@@ -34,10 +34,31 @@ variable "slack_channel_id" {
   }
 }
 
+variable "github_repository" {
+  description = "The one repository to triage into, as owner/name."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", var.github_repository))
+    error_message = "Use the form owner/name, not a URL."
+  }
+}
+
+variable "openai_model" {
+  description = "OpenAI model that drafts issues. It must support Structured Outputs."
+  type        = string
+  default     = "gpt-6-luna"
+}
+
 variable "worker_timeout_seconds" {
   description = "Timeout of the queue consumer. The queue hides a message for six times this long."
   type        = number
   default     = 60
+
+  validation {
+    condition     = var.worker_timeout_seconds >= 60 && var.worker_timeout_seconds <= 900
+    error_message = "Use 60 to 900 seconds: the external calls can take up to 50."
+  }
 }
 
 variable "max_receive_count" {

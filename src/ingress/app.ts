@@ -1,15 +1,6 @@
 import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from "aws-lambda";
+import type { BugReport } from "../shared/bug-report.ts";
 import { isValidSlackSignature } from "./slack-signature.ts";
-
-/** What the triage worker receives from the queue. */
-export interface BugReport {
-  /** Slack event id, stable across Slack retries. */
-  eventId: string;
-  channel: string;
-  messageTs: string;
-  user: string;
-  text: string;
-}
 
 export interface Dependencies {
   channelId: string;

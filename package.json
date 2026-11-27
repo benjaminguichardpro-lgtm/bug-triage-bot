@@ -9,9 +9,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "esbuild src/ingress/handler.ts --bundle --platform=node --target=node24 --format=esm --external:@aws-sdk/* --outfile=dist/ingress/index.mjs"
+    "build": "pnpm build:ingress && pnpm build:triage",
+    "build:ingress": "esbuild src/ingress/handler.ts --bundle --platform=node --target=node24 --format=esm --external:@aws-sdk/* --outfile=dist/ingress/index.mjs",
+    "build:triage": "esbuild src/triage/handler.ts --bundle --platform=node --target=node24 --format=esm --external:@aws-sdk/* --outfile=dist/triage/index.mjs"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1178.0",
     "@aws-sdk/client-sqs": "^3.1178.0",
     "@aws-sdk/client-ssm": "^3.1178.0",
     "@types/aws-lambda": "^8.10.164",

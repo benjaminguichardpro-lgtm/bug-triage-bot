@@ -19,7 +19,7 @@ The model call lives in a single module so the provider can be swapped.
 
 ## Installation
 
-So far the bot receives Slack messages and queues them. Nothing reads the queue yet.
+So far the bot replies to each report with a draft issue, likely duplicates and buttons. The buttons do nothing yet, and nothing is written to GitHub.
 
 ### Prerequisites
 
@@ -28,8 +28,12 @@ So far the bot receives Slack messages and queues them. Nothing reads the queue 
 - [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 or later.
 - [Node.js](https://nodejs.org) 24 or later and [pnpm](https://pnpm.io).
 - A Slack workspace where you can install apps, with a private channel for bug reports.
+- A GitHub repository with Issues enabled.
+- An [OpenAI API](https://platform.openai.com) account with credit.
 
 ### 1. Deploy
+
+Create the [OpenAI and GitHub secrets](#secrets) first. Without them, queued reports fail and end up in the dead-letter queue.
 
 Copy the channel ID first: open the channel, click its name, the ID is at the bottom of the panel.
 
@@ -60,11 +64,15 @@ Run `pnpm build` again before each `terraform apply` that should ship code chang
 6. Open **Install App** and install it in your workspace.
 7. In your channel, type `/invite @bug-triage-bot`.
 
-To check, post a message in the channel, then count the queued messages (it can take a minute to update):
+8. Store the **Bot User OAuth Token** (see [Secrets](#secrets)).
+
+To check, post a bug report in the channel. The bot replies in its thread within a minute. If it does not, read the logs:
 
 ```bash
-aws sqs get-queue-attributes --queue-url "$(terraform output -raw triage_queue_url)" --attribute-names ApproximateNumberOfMessages --region <your-region>
+aws logs tail /aws/lambda/<name_prefix>-triage --since 15m --region <your-region>
 ```
+
+A report that fails three times moves to the dead-letter queue and you get an email. After fixing the cause, open that queue in the SQS console and choose **Start DLQ redrive**.
 
 ### Configuration
 
@@ -73,8 +81,10 @@ aws sqs get-queue-attributes --queue-url "$(terraform output -raw triage_queue_u
 | `aws_region` | yes | | Region to deploy into |
 | `alarm_email` | yes | | Recipient of failure alarms |
 | `slack_channel_id` | yes | | The one channel to watch |
+| `github_repository` | yes | | The one repository, as `owner/name` |
+| `openai_model` | no | `gpt-6-luna` | Model that drafts issues |
 | `name_prefix` | no | `bug-triage-bot` | Prefix for resource names |
-| `worker_timeout_seconds` | no | `60` | Consumer timeout, drives the queue visibility timeout |
+| `worker_timeout_seconds` | no | `60` | Consumer timeout (60 to 900), drives the queue visibility timeout |
 | `max_receive_count` | no | `3` | Attempts before the dead-letter queue |
 
 ### Remove
@@ -93,8 +103,32 @@ In the AWS console, in the region you deployed to, open **Systems Manager**, **P
 | Parameter name | Where to find the value |
 |---|---|
 | `/<name_prefix>/slack-signing-secret` | Slack app settings, **Basic Information**, **App Credentials**, **Signing Secret** |
+| `/<name_prefix>/slack-bot-token` | Slack app settings, **OAuth & Permissions**, **Bot User OAuth Token** (starts with `xoxb-`) |
+| `/<name_prefix>/openai-api-key` | See below |
+| `/<name_prefix>/github-read-token` | See below |
 
 A changed secret is picked up within five minutes.
+
+### OpenAI key
+
+1. Create a project for the bot in the [OpenAI dashboard](https://platform.openai.com).
+2. **Before creating a key**, set a monthly spend limit on that project and turn on **Enforce a hard limit** ([guide](https://developers.openai.com/api/docs/guides/spend-limits)). A spend alert alone blocks nothing.
+3. Create an API key in that project.
+
+### GitHub read token
+
+Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
+
+- **Repository access**: only the one repository.
+- **Permissions**: **Issues**, **Read-only** (GitHub adds read access to metadata).
+- Set an expiry date and note it: the bot stops reading when the token expires.
+
+## Data and limits
+
+- The report text and the titles and descriptions of open issues are sent to OpenAI, with `store: false`.
+- Only the 100 most recent open issues are compared, with descriptions cut at 1000 characters.
+- Reports and drafts are kept in DynamoDB for 30 days.
+- A crash between the Slack reply and its confirmation can repeat the reply.
 
 ## Development
 

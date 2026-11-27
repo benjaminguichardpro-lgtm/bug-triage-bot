@@ -17,3 +17,8 @@ output "signing_secret_parameter" {
   description = "Name of the SSM parameter to create with the Slack signing secret."
   value       = local.signing_secret_parameter
 }
+
+output "triage_secret_parameters" {
+  description = "Names of the SSM parameters to create for the triage worker."
+  value       = local.triage_secret_parameters
+}

@@ -14,6 +14,7 @@ oauth_config:
   scopes:
     bot:
       - groups:history
+      - chat:write
 settings:
   event_subscriptions:
     request_url: REPLACE_WITH_SLACK_REQUEST_URL

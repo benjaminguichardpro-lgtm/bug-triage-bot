@@ -5,5 +5,9 @@ alarm_email = "you@example.com"
 # Slack: open the channel, click its name, the ID is at the bottom of the panel.
 slack_channel_id = "C0123456789"
 
+# GitHub repository to triage into, as owner/name.
+github_repository = "your-name/your-repository"
+
 # Optional
 # name_prefix = "bug-triage-bot"
+# openai_model = "gpt-6-luna"
