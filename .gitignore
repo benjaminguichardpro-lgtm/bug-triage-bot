@@ -1,0 +1,26 @@
+# Terraform: state and plans can hold account details and secrets
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+# .terraform.lock.hcl is committed on purpose (pins provider versions)
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Node and build output
+node_modules/
+dist/
+*.zip
+
+# OS and local tooling
+.DS_Store
+.claude/settings.local.json
+.playwright-mcp/
