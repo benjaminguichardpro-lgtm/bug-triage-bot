@@ -24,6 +24,16 @@ variable "alarm_email" {
   }
 }
 
+variable "slack_channel_id" {
+  description = "ID of the single Slack channel to watch, for example C0123456789."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[CG][A-Z0-9]{6,}$", var.slack_channel_id))
+    error_message = "Use the channel ID (starts with C or G), not the channel name."
+  }
+}
+
 variable "worker_timeout_seconds" {
   description = "Timeout of the queue consumer. The queue hides a message for six times this long."
   type        = number

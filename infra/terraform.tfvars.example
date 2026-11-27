@@ -2,5 +2,8 @@
 aws_region  = "eu-north-1"
 alarm_email = "you@example.com"
 
+# Slack: open the channel, click its name, the ID is at the bottom of the panel.
+slack_channel_id = "C0123456789"
+
 # Optional
 # name_prefix = "bug-triage-bot"

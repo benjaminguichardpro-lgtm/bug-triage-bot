@@ -1,0 +1,24 @@
+# Slack app manifest. Replace REPLACE_WITH_SLACK_REQUEST_URL with the
+# "slack_request_url" Terraform output before pasting it into Slack.
+#
+# This watches a PRIVATE channel. For a public channel, use "channels:history"
+# instead of "groups:history" and "message.channels" instead of "message.groups".
+display_information:
+  name: Bug Triage Bot
+  description: Drafts GitHub issues from bug reports.
+features:
+  bot_user:
+    display_name: bug-triage-bot
+    always_online: false
+oauth_config:
+  scopes:
+    bot:
+      - groups:history
+settings:
+  event_subscriptions:
+    request_url: REPLACE_WITH_SLACK_REQUEST_URL
+    bot_events:
+      - message.groups
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
