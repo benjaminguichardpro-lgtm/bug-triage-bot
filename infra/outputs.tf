@@ -22,3 +22,13 @@ output "triage_secret_parameters" {
   description = "Names of the SSM parameters to create for the triage worker."
   value       = local.triage_secret_parameters
 }
+
+output "action_dlq_url" {
+  description = "URL of the action dead-letter queue."
+  value       = aws_sqs_queue.action_dlq.url
+}
+
+output "github_write_parameter" {
+  description = "Name of the SSM parameter to create with the GitHub write token."
+  value       = local.github_write_parameter
+}

@@ -19,7 +19,7 @@ The model call lives in a single module so the provider can be swapped.
 
 ## Installation
 
-So far the bot replies to each report with a draft issue, likely duplicates and buttons, always written in English. The buttons do nothing yet, and nothing is written to GitHub.
+So far the bot replies to each report with a draft issue, likely duplicates and buttons, always written in English. Nothing is written to GitHub until someone clicks a button.
 
 ### Prerequisites
 
@@ -33,7 +33,7 @@ So far the bot replies to each report with a draft issue, likely duplicates and 
 
 ### 1. Deploy
 
-Create the [OpenAI and GitHub secrets](#secrets) first. Without them, queued reports fail and end up in the dead-letter queue.
+Create the [OpenAI and GitHub secrets](#secrets) first. Without them, queued reports and clicks fail and end up in a dead-letter queue.
 
 Copy the channel ID first: open the channel, click its name, the ID is at the bottom of the panel.
 
@@ -57,7 +57,7 @@ Run `pnpm build` again before each `terraform apply` that should ship code chang
 ### 2. Create the Slack app
 
 1. Print the URL: `terraform output -raw slack_request_url`.
-2. In [`slack/manifest.yaml`](slack/manifest.yaml), copy the content and replace `REPLACE_WITH_SLACK_REQUEST_URL` with that URL.
+2. In [`slack/manifest.yaml`](slack/manifest.yaml), copy the content and replace both `REPLACE_WITH_SLACK_REQUEST_URL` with that URL.
 3. On [api.slack.com/apps](https://api.slack.com/apps), choose **Create New App**, **From a manifest**, pick your workspace and paste. Slack may say the URL is not verified yet.
 4. Store the signing secret (see [Secrets](#secrets)).
 5. In the app settings, open **Event Subscriptions** and retry the verification until the URL shows **Verified**.
@@ -72,7 +72,7 @@ To check, post a bug report in the channel. The bot replies in its thread within
 aws logs tail /aws/lambda/<name_prefix>-triage --since 15m --region <your-region>
 ```
 
-A report that fails three times moves to the dead-letter queue and you get an email. After fixing the cause, open that queue in the SQS console and choose **Start DLQ redrive**.
+A report or click that fails three times moves to a dead-letter queue and you get an email. After fixing the cause, open that queue in the SQS console and choose **Start DLQ redrive**.
 
 ### Configuration
 
@@ -106,6 +106,7 @@ In the AWS console, in the region you deployed to, open **Systems Manager**, **P
 | `/<name_prefix>/slack-bot-token` | Slack app settings, **OAuth & Permissions**, **Bot User OAuth Token** (starts with `xoxb-`) |
 | `/<name_prefix>/openai-api-key` | See below |
 | `/<name_prefix>/github-read-token` | See below |
+| `/<name_prefix>/github-write-token` | See below |
 
 A changed secret is picked up within five minutes.
 
@@ -123,12 +124,23 @@ Create a [fine-grained personal access token](https://github.com/settings/person
 - **Permissions**: **Issues**, **Read-only** (GitHub adds read access to metadata).
 - Set an expiry date and note it: the bot stops reading when the token expires.
 
+### GitHub write token
+
+Create a second fine-grained token, with the same repository access and **Issues**, **Read and write**. Only the function that runs button clicks can read it.
+
+## Buttons
+
+- **Create issue** opens the drafted issue. **Comment on #N** adds the draft as a comment. **Dismiss** writes nothing.
+- Anyone in the watched channel can click. The first click wins, and the buttons are then replaced by the result.
+- `@` mentions from reports are defused, so they notify nobody on GitHub.
+
 ## Data and limits
 
 - The report text and the titles and descriptions of open issues are sent to OpenAI, with `store: false`.
 - Only the 100 most recent open issues are compared, with descriptions cut at 1000 characters.
 - Reports and drafts are kept in DynamoDB for 30 days.
 - A crash between the Slack reply and its confirmation can repeat the reply.
+- Buttons stop working 30 days after the draft, when it is deleted.
 
 ## Development
 

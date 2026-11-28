@@ -1,6 +1,6 @@
+import { callGitHub } from "../shared/github-api.ts";
 import type { Issue } from "./types.ts";
 
-const TIMEOUT_MS = 10_000;
 const MAX_BODY_CHARS = 1000;
 
 interface GitHubIssue {
@@ -17,21 +17,14 @@ export async function listOpenIssues(
   token: string,
   send: typeof fetch = fetch,
 ): Promise<Issue[]> {
-  const response = await send(
-    `https://api.github.com/repos/${repository}/issues?state=open&per_page=100`,
-    {
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: "application/vnd.github+json",
-        "x-github-api-version": "2022-11-28",
-        "user-agent": "bug-triage-bot",
-      },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    },
+  const issues = await callGitHub<GitHubIssue[]>(
+    repository,
+    token,
+    "/issues?state=open&per_page=100",
+    undefined,
+    send,
   );
-  if (!response.ok) throw new Error(`GitHub request failed: ${response.status}`);
 
-  const issues = (await response.json()) as GitHubIssue[];
   return issues
     .filter((issue) => !issue.pull_request)
     .map((issue) => ({

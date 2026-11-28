@@ -52,7 +52,7 @@ resource "aws_iam_role_policy" "ingress" {
       {
         Effect   = "Allow"
         Action   = "sqs:SendMessage"
-        Resource = aws_sqs_queue.triage.arn
+        Resource = [aws_sqs_queue.triage.arn, aws_sqs_queue.action.arn]
       },
       {
         Effect   = "Allow"
@@ -77,6 +77,7 @@ resource "aws_lambda_function" "ingress" {
   environment {
     variables = {
       QUEUE_URL                = aws_sqs_queue.triage.url
+      ACTIONS_QUEUE_URL        = aws_sqs_queue.action.url
       SIGNING_SECRET_PARAMETER = local.signing_secret_parameter
       SLACK_CHANNEL_ID         = var.slack_channel_id
     }

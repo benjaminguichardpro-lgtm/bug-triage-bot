@@ -1,4 +1,5 @@
 import type { LambdaFunctionURLEvent, LambdaFunctionURLResult } from "aws-lambda";
+import type { ActionRequest } from "../shared/action-request.ts";
 import type { BugReport } from "../shared/bug-report.ts";
 import { isValidSlackSignature } from "./slack-signature.ts";
 
@@ -6,6 +7,7 @@ export interface Dependencies {
   channelId: string;
   getSigningSecret: () => Promise<string>;
   enqueue: (report: BugReport) => Promise<void>;
+  enqueueAction: (action: ActionRequest) => Promise<void>;
   now?: () => number;
 }
 
@@ -46,6 +48,38 @@ function toBugReport(payload: SlackPayload, channelId: string): BugReport | unde
   return { eventId, channel, messageTs: ts, user, text };
 }
 
+interface InteractionPayload {
+  type?: string;
+  user?: { id?: string };
+  channel?: { id?: string };
+  message?: { ts?: string };
+  actions?: { action_id?: string; value?: string }[];
+}
+
+/** Returns a request only for one of our buttons, in the watched channel. */
+function toActionRequest(form: string, channelId: string): ActionRequest | undefined {
+  const payload = JSON.parse(new URLSearchParams(form).get("payload") ?? "") as InteractionPayload;
+  const { type, user, channel, message, actions } = payload;
+  if (type !== "block_actions" || channel?.id !== channelId) return undefined;
+
+  const action = actions?.[0];
+  const match = /^(?:(create)_issue|(comment)_issue_\d+|(dismiss))$/.exec(action?.action_id ?? "");
+  const kind = (match?.[1] ?? match?.[2] ?? match?.[3]) as ActionRequest["kind"] | undefined;
+  if (!kind || !action?.value || !user?.id || !message?.ts) return undefined;
+
+  const { reportId, issue } = JSON.parse(action.value) as { reportId?: string; issue?: number };
+  if (!reportId || (kind === "comment" && !Number.isInteger(issue))) return undefined;
+
+  return {
+    reportId,
+    kind,
+    ...(kind === "comment" && { issue }),
+    channel: channel.id,
+    messageTs: message.ts,
+    user: user.id,
+  };
+}
+
 export function createHandler(deps: Dependencies) {
   const now = deps.now ?? Date.now;
 
@@ -70,6 +104,18 @@ export function createHandler(deps: Dependencies) {
       nowSeconds: Math.floor(now() / 1000),
     });
     if (!valid) return reply(401);
+
+    // Button clicks arrive as a form, events as JSON.
+    if (rawBody.startsWith("payload=")) {
+      let action: ActionRequest | undefined;
+      try {
+        action = toActionRequest(rawBody, deps.channelId);
+      } catch {
+        return reply(400);
+      }
+      if (action) await deps.enqueueAction(action);
+      return reply(200);
+    }
 
     let payload: SlackPayload;
     try {

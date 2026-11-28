@@ -9,7 +9,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "pnpm build:ingress && pnpm build:triage",
+    "build": "pnpm build:ingress && pnpm build:triage && pnpm build:action",
+    "build:action": "esbuild src/action/handler.ts --bundle --platform=node --target=node24 --format=esm --external:@aws-sdk/* --outfile=dist/action/index.mjs",
     "build:ingress": "esbuild src/ingress/handler.ts --bundle --platform=node --target=node24 --format=esm --external:@aws-sdk/* --outfile=dist/ingress/index.mjs",
     "build:triage": "esbuild src/triage/handler.ts --bundle --platform=node --target=node24 --format=esm --external:@aws-sdk/* --outfile=dist/triage/index.mjs"
   },

@@ -1,4 +1,4 @@
-# Slack app manifest. Replace REPLACE_WITH_SLACK_REQUEST_URL with the
+# Slack app manifest. Replace both REPLACE_WITH_SLACK_REQUEST_URL with the
 # "slack_request_url" Terraform output before pasting it into Slack.
 #
 # This watches a PRIVATE channel. For a public channel, use "channels:history"
@@ -20,6 +20,9 @@ settings:
     request_url: REPLACE_WITH_SLACK_REQUEST_URL
     bot_events:
       - message.groups
+  interactivity:
+    is_enabled: true
+    request_url: REPLACE_WITH_SLACK_REQUEST_URL
   org_deploy_enabled: false
   socket_mode_enabled: false
   token_rotation_enabled: false

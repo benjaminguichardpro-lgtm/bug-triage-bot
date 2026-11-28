@@ -34,14 +34,16 @@ function request(
 
 function setup() {
   const enqueue = vi.fn(async () => {});
+  const enqueueAction = vi.fn(async () => {});
   const getSigningSecret = vi.fn(async () => SECRET);
   const handler = createHandler({
     channelId: "C_BUGS",
     getSigningSecret,
     enqueue,
+    enqueueAction,
     now: () => NOW_MS,
   });
-  return { handler, enqueue, getSigningSecret };
+  return { handler, enqueue, enqueueAction, getSigningSecret };
 }
 
 describe("ingress handler", () => {
@@ -135,5 +137,52 @@ describe("ingress handler", () => {
     enqueue.mockRejectedValueOnce(new Error("SQS down"));
 
     await expect(handler(request(message))).rejects.toThrow("SQS down");
+  });
+});
+
+describe("button clicks", () => {
+  const click = (actionId: string, value: object, channel = "C_BUGS") =>
+    new URLSearchParams({
+      payload: JSON.stringify({
+        type: "block_actions",
+        user: { id: "U1" },
+        channel: { id: channel },
+        message: { ts: "3.4" },
+        actions: [{ action_id: actionId, value: JSON.stringify(value) }],
+      }),
+    }).toString();
+  const base = { reportId: "Ev1", channel: "C_BUGS", messageTs: "3.4", user: "U1" };
+
+  it.each([
+    ["create_issue", { reportId: "Ev1" }, { ...base, kind: "create" }],
+    ["comment_issue_5", { reportId: "Ev1", issue: 5 }, { ...base, kind: "comment", issue: 5 }],
+    ["dismiss", { reportId: "Ev1" }, { ...base, kind: "dismiss" }],
+  ])("queues %s", async (actionId, value, expected) => {
+    const { handler, enqueueAction, enqueue } = setup();
+
+    await expect(handler(request(click(actionId, value)))).resolves.toMatchObject({
+      statusCode: 200,
+    });
+    expect(enqueueAction).toHaveBeenCalledExactlyOnceWith(expected);
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an unknown button", click("delete_repo", { reportId: "Ev1" })],
+    ["another channel", click("create_issue", { reportId: "Ev1" }, "C_OTHER")],
+    ["a comment without an issue", click("comment_issue_5", { reportId: "Ev1" })],
+  ])("ignores %s", async (_name, body) => {
+    const { handler, enqueueAction } = setup();
+
+    await expect(handler(request(body))).resolves.toMatchObject({ statusCode: 200 });
+    expect(enqueueAction).not.toHaveBeenCalled();
+  });
+
+  it("rejects a click that Slack did not sign", async () => {
+    const { handler, enqueueAction } = setup();
+    const forged = request(click("create_issue", { reportId: "Ev1" }), { secret: "someone-else" });
+
+    await expect(handler(forged)).resolves.toMatchObject({ statusCode: 401 });
+    expect(enqueueAction).not.toHaveBeenCalled();
   });
 });
