@@ -26,7 +26,7 @@ Everything runs in your own AWS, Slack, GitHub and OpenAI accounts. Drafts are a
 ### Prerequisites
 
 - An AWS account, with permission to create IAM roles, Lambda functions, SQS queues, DynamoDB tables, SNS topics, CloudWatch resources and SSM parameters.
-- [AWS CLI](https://docs.aws.amazon.com/cli/) with `aws login` (or any other credentials Terraform can read).
+- [AWS CLI](https://docs.aws.amazon.com/cli/) 2.32.0 or later with [`aws login`](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html) (or any other credentials Terraform can read). Unless you sign in as root, `aws login` also needs the `SignInLocalDevelopmentAccess` managed policy.
 - [Git](https://git-scm.com).
 - [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 or later.
 - [Node.js](https://nodejs.org) 24 or later and [pnpm](https://pnpm.io).
