@@ -1,10 +1,10 @@
 # bug-triage-bot
 
-A Slack bot that triages bug reports. It is a weekend showcase project and is not built yet.
+A Slack bot that triages bug reports: it drafts a GitHub issue, points out likely duplicates, and writes to GitHub only after someone clicks. A weekend showcase project, installable in your own accounts.
 
 ## Flow
 
-1. A message is posted in the Slack `#bugs` channel.
+1. A message is posted in one private Slack channel.
 2. An ingress Lambda verifies the Slack signature, queues the message in SQS and answers within 3 seconds.
 3. A triage Lambda reads the open GitHub issues, asks an OpenAI model for a draft and likely duplicates, stores the result in DynamoDB and replies in Slack with buttons.
 4. Nothing is written to GitHub until someone clicks a button. Only the action Lambda has write access.
@@ -19,7 +19,7 @@ The model call lives in a single module so the provider can be swapped.
 
 ## Installation
 
-So far the bot replies to each report with a draft issue, likely duplicates and buttons, always written in English. Nothing is written to GitHub until someone clicks a button.
+Everything runs in your own AWS, Slack, GitHub and OpenAI accounts. Drafts are always written in English, whatever the language of the report.
 
 ### Prerequisites
 
@@ -63,10 +63,9 @@ Run `pnpm build` again before each `terraform apply` that should ship code chang
 5. In the app settings, open **Event Subscriptions** and retry the verification until the URL shows **Verified**.
 6. Open **Install App** and install it in your workspace.
 7. In your channel, type `/invite @bug-triage-bot`.
-
 8. Store the **Bot User OAuth Token** (see [Secrets](#secrets)).
 
-To check, post a bug report in the channel. The bot replies in its thread within a minute. If it does not, read the logs:
+To check, post a bug report in the channel. The bot replies in its thread within a minute. If it does not, read the logs of the function involved: `ingress` (message received), `triage` (draft and reply) or `action` (button click).
 
 ```bash
 aws logs tail /aws/lambda/<name_prefix>-triage --since 15m --region <your-region>
@@ -90,9 +89,16 @@ A report or click that fails three times moves to a dead-letter queue and you ge
 ### Remove
 
 ```bash
+pnpm build
 cd infra
 terraform destroy
 ```
+
+This deletes the AWS resources, including stored drafts. It does not touch what you created by hand, so also:
+
+- delete the `/<name_prefix>/...` parameters in Parameter Store;
+- delete the Slack app;
+- revoke the two GitHub tokens and the OpenAI key.
 
 ## Secrets
 
