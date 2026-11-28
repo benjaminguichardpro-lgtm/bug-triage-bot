@@ -25,8 +25,9 @@ Everything runs in your own AWS, Slack, GitHub and OpenAI accounts. Drafts are a
 
 ### Prerequisites
 
-- An AWS account.
+- An AWS account, with permission to create IAM roles, Lambda functions, SQS queues, DynamoDB tables, SNS topics, CloudWatch resources and SSM parameters.
 - [AWS CLI](https://docs.aws.amazon.com/cli/) with `aws login` (or any other credentials Terraform can read).
+- [Git](https://git-scm.com).
 - [Terraform](https://developer.hashicorp.com/terraform/install) 1.9 or later.
 - [Node.js](https://nodejs.org) 24 or later and [pnpm](https://pnpm.io).
 - A Slack workspace where you can install apps, with a private channel for bug reports.
@@ -40,6 +41,8 @@ Create the [OpenAI and GitHub secrets](#secrets) first. Without them, queued rep
 Copy the channel ID first: open the channel, click its name, the ID is at the bottom of the panel.
 
 ```bash
+git clone https://github.com/benjaminguichardpro-lgtm/bug-triage-bot.git
+cd bug-triage-bot
 pnpm install
 pnpm build
 aws login
@@ -83,7 +86,7 @@ A report or click that fails three times moves to a dead-letter queue and you ge
 | `alarm_email` | yes | | Recipient of failure alarms |
 | `slack_channel_id` | yes | | The one channel to watch |
 | `github_repository` | yes | | The one repository, as `owner/name` |
-| `openai_model` | no | `gpt-6-luna` | Model that drafts issues |
+| `openai_model` | no | `gpt-6-luna` | Model that drafts issues. It must support Structured Outputs and reasoning effort |
 | `name_prefix` | no | `bug-triage-bot` | Prefix for resource names |
 | `worker_timeout_seconds` | no | `60` | Consumer timeout (60 to 900), drives the queue visibility timeout |
 | `max_receive_count` | no | `3` | Attempts before the dead-letter queue |
@@ -128,13 +131,16 @@ A changed secret is picked up within five minutes.
 
 Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
 
+- **Resource owner**: the account or organization that owns the repository. An organization may have to approve the token before it works.
 - **Repository access**: only the one repository.
 - **Permissions**: **Issues**, **Read-only** (GitHub adds read access to metadata).
 - Set an expiry date and note it: the bot stops reading when the token expires.
 
 ### GitHub write token
 
-Create a second fine-grained token, with the same repository access and **Issues**, **Read and write**. Only the function that runs button clicks can read it.
+Create a second fine-grained token, with the same resource owner and repository access, and **Issues**, **Read and write**. Only the function that runs button clicks can read it.
+
+Issues and comments are published under the name of whoever created this token.
 
 ## Buttons
 

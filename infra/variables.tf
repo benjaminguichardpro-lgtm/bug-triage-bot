@@ -45,7 +45,7 @@ variable "github_repository" {
 }
 
 variable "openai_model" {
-  description = "OpenAI model that drafts issues. It must support Structured Outputs."
+  description = "OpenAI model that drafts issues. It must support Structured Outputs and reasoning effort."
   type        = string
   default     = "gpt-6-luna"
 }
