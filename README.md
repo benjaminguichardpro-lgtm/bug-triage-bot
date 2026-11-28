@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/86ea68a9-27e0-46a0-b639-729d4d8665ca
+
 # bug-triage-bot
 
 A Slack bot that triages bug reports: it drafts a GitHub issue, points out likely duplicates, and writes to GitHub only after someone clicks. A weekend showcase project, installable in your own accounts.
