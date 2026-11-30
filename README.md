@@ -109,7 +109,7 @@ This deletes the AWS resources, including stored drafts. It does not touch what 
 
 No secret is stored in this repository or in Terraform state. Secrets are created by hand in SSM Parameter Store as `SecureString` parameters.
 
-In the AWS console, in the region you deployed to, open **Systems Manager**, **Parameter Store**, **Create parameter**. Use tier **Standard**, type **SecureString** and the default KMS key.
+In the AWS console, in the region you chose for the deployment (`aws_region`), open **Systems Manager**, **Parameter Store**, **Create parameter**. Use tier **Standard**, type **SecureString** and the default KMS key.
 
 | Parameter name | Where to find the value |
 |---|---|
