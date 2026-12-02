@@ -4,6 +4,13 @@ A Slack bot that triages bug reports: it drafts a GitHub issue, points out likel
 
 https://github.com/user-attachments/assets/86ea68a9-27e0-46a0-b639-729d4d8665ca
 
+## Design principle
+
+**The AI suggests, a human decides.**
+
+- Nothing is written to GitHub until someone clicks a button.
+- The function that talks to the model (`triage`) only has a read-only GitHub token. Only the `action` function, which runs after a click, can write.
+
 ## Flow
 
 1. A message is posted in one private Slack channel.
@@ -18,6 +25,20 @@ Failed messages go to a dead-letter queue with an alarm.
 TypeScript on AWS Lambda (Node.js 24), Terraform, SQS, DynamoDB, SSM Parameter Store, OpenAI API.
 
 The model call lives in a single module so the provider can be swapped.
+
+## What the model sees, and how duplicates are matched
+
+For each report, one request goes to the OpenAI Responses API, with `store: false`. It contains:
+
+- the text of the Slack report;
+- for each of the 100 most recent open issues (pull requests excluded): its number, title and description cut at 1000 characters;
+- fixed instructions and a strict output format (title, description, duplicates).
+
+Slack user and channel IDs, issue authors, URLs, comments and secrets are not sent.
+
+There are no embeddings and no similarity score. The model reads the report and the open issues, then lists at most three issues that plausibly describe the same underlying bug, most likely first, with a one-sentence reason. Any issue number that was not in the list it received is dropped. Closed issues are not compared.
+
+Duplicates are suggestions: they appear next to the buttons, and a human decides. Their quality has not been measured on a large set of reports.
 
 ## Installation
 
